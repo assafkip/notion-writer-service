@@ -1,0 +1,27 @@
+openapi: 3.0.3
+info:
+  title: Notion Writer (Micro)
+  version: 1.0.0
+# servers omitted on purpose; Actions UI will use the server URL I provide there
+paths:
+  /notion/query_database:
+    post:
+      operationId: queryDatabase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [database_id]
+              properties:
+                database_id:
+                  type: string
+                  description: 32-char Notion database id
+                page_size:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+      responses:
+        '200':
+          description: OK

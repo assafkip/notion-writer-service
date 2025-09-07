@@ -1,0 +1,163 @@
+openapi: 3.0.3
+info:
+  title: Notion Writer
+  version: 1.0.0
+servers:
+  - url: https://YOUR-APP.vercel.app
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+
+paths:
+  /notion/query_database:
+    post:
+      operationId: queryDatabase
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [database_id]
+              properties:
+                database_id:
+                  type: string
+                page_size:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /notion/create_page:
+    post:
+      operationId: createPage
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [properties]
+              properties:
+                database_id:
+                  type: string
+                parent_id:
+                  type: string
+                properties:
+                  type: object
+                children:
+                  type: array
+                  items:
+                    type: object
+              oneOf:
+                - required: [database_id]
+                - required: [parent_id]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /notion/update_page:
+    patch:
+      operationId: updatePage
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page_id, properties]
+              properties:
+                page_id:
+                  type: string
+                properties:
+                  type: object
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /notion/append_blocks:
+    patch:
+      operationId: appendBlocks
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [block_id, children]
+              properties:
+                block_id:
+                  type: string
+                children:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string

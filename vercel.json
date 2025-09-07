@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "dist/server.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "dist/server.js"
+    }
+  ],
+  "env": {
+    "NOTION_TOKEN": "@notion-token",
+    "NOTION_VERSION": "@notion-version",
+    "SERVER_API_KEY": "@server-api-key"
+  }
+}

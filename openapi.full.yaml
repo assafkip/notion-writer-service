@@ -1,0 +1,461 @@
+openapi: 3.0.3
+info:
+  title: Notion Writer Service
+  description: Notion Writer REST service for ChatGPT Actions
+  version: 1.0.0
+  contact:
+    name: Notion Writer Service
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://your-domain.vercel.app
+    description: Production server
+
+paths:
+  /healthz:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the service
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2023-12-01T10:00:00.000Z"
+
+  /notion/query_database:
+    post:
+      summary: Query a Notion database
+      description: Retrieves pages from a Notion database with optional filtering and sorting
+      tags:
+        - Notion Databases
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryDatabaseRequest'
+            examples:
+              simple_query:
+                summary: Simple database query
+                value:
+                  database_id: "12345678-1234-1234-1234-123456789012"
+              filtered_query:
+                summary: Query with filter and sort
+                value:
+                  database_id: "12345678-1234-1234-1234-123456789012"
+                  filter:
+                    property: Status
+                    select:
+                      equals: "In Progress"
+                  sorts:
+                    - property: Created
+                      direction: descending
+                  page_size: 10
+      responses:
+        '200':
+          description: Database queried successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized - invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notion/create_page:
+    post:
+      summary: Create a new page in Notion
+      description: Creates a new page in a Notion database or as a child of another page
+      tags:
+        - Notion Pages
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePageRequest'
+            examples:
+              database_page:
+                summary: Create page in database
+                value:
+                  database_id: "12345678-1234-1234-1234-123456789012"
+                  properties:
+                    Name:
+                      title:
+                        - text:
+                            content: "New Page Title"
+                    Status:
+                      select:
+                        name: "In Progress"
+              child_page:
+                summary: Create child page
+                value:
+                  parent_id: "12345678-1234-1234-1234-123456789012"
+                  properties:
+                    title:
+                      title:
+                        - text:
+                            content: "Child Page Title"
+                  children:
+                    - object: block
+                      type: paragraph
+                      paragraph:
+                        rich_text:
+                          - type: text
+                            text:
+                              content: "This is the content of the new page."
+      responses:
+        '200':
+          description: Page created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized - invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notion/update_page:
+    patch:
+      summary: Update an existing page in Notion
+      description: Updates properties of an existing Notion page
+      tags:
+        - Notion Pages
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePageRequest'
+            example:
+              page_id: "12345678-1234-1234-1234-123456789012"
+              properties:
+                Status:
+                  select:
+                    name: "Completed"
+                Priority:
+                  select:
+                    name: "High"
+      responses:
+        '200':
+          description: Page updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized - invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notion/append_blocks:
+    patch:
+      summary: Append blocks to a Notion page
+      description: Adds new blocks (content) to an existing Notion page
+      tags:
+        - Notion Blocks
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppendBlocksRequest'
+            example:
+              block_id: "12345678-1234-1234-1234-123456789012"
+              children:
+                - object: block
+                  type: paragraph
+                  paragraph:
+                    rich_text:
+                      - type: text
+                        text:
+                          content: "This is a new paragraph."
+                - object: block
+                  type: bulleted_list_item
+                  bulleted_list_item:
+                    rich_text:
+                      - type: text
+                        text:
+                          content: "This is a bullet point."
+      responses:
+        '200':
+          description: Blocks appended successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized - invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: API key for authentication
+
+  schemas:
+    QueryDatabaseRequest:
+      type: object
+      required:
+        - database_id
+      properties:
+        database_id:
+          type: string
+          format: uuid
+          description: ID of the database to query
+          example: "12345678-1234-1234-1234-123456789012"
+        filter:
+          type: object
+          description: Filter criteria for the query
+          additionalProperties: true
+          example:
+            property: Status
+            select:
+              equals: "In Progress"
+        sorts:
+          type: array
+          description: Sort criteria for the query
+          items:
+            type: object
+            additionalProperties: true
+          example:
+            - property: Created
+              direction: descending
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 100
+          description: Number of results to return
+          example: 10
+
+    CreatePageRequest:
+      type: object
+      required:
+        - properties
+      properties:
+        database_id:
+          type: string
+          format: uuid
+          description: ID of the database to create the page in (mutually exclusive with parent_id)
+          example: "12345678-1234-1234-1234-123456789012"
+        parent_id:
+          type: string
+          format: uuid
+          description: ID of the parent page to create the page under (mutually exclusive with database_id)
+          example: "12345678-1234-1234-1234-123456789012"
+        properties:
+          type: object
+          description: Properties of the page to create
+          additionalProperties: true
+          example:
+            Name:
+              title:
+                - text:
+                    content: "New Page Title"
+            Status:
+              select:
+                name: "In Progress"
+        children:
+          type: array
+          description: Initial blocks to add to the page
+          items:
+            type: object
+            additionalProperties: true
+          example:
+            - object: block
+              type: paragraph
+              paragraph:
+                rich_text:
+                  - type: text
+                    text:
+                      content: "Initial content"
+      oneOf:
+        - required: [database_id]
+        - required: [parent_id]
+
+    UpdatePageRequest:
+      type: object
+      required:
+        - page_id
+        - properties
+      properties:
+        page_id:
+          type: string
+          format: uuid
+          description: ID of the page to update
+          example: "12345678-1234-1234-1234-123456789012"
+        properties:
+          type: object
+          description: Properties to update on the page
+          additionalProperties: true
+          example:
+            Status:
+              select:
+                name: "Completed"
+            Priority:
+              select:
+                name: "High"
+
+    AppendBlocksRequest:
+      type: object
+      required:
+        - block_id
+        - children
+      properties:
+        block_id:
+          type: string
+          format: uuid
+          description: ID of the block (page) to append children to
+          example: "12345678-1234-1234-1234-123456789012"
+        children:
+          type: array
+          description: Blocks to append
+          items:
+            type: object
+            additionalProperties: true
+          example:
+            - object: block
+              type: paragraph
+              paragraph:
+                rich_text:
+                  - type: text
+                    text:
+                      content: "New paragraph content"
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          description: Response data from Notion API
+          additionalProperties: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          description: Error message
+          example: "Validation error: database_id is required"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: "Validation error"
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+              path:
+                type: array
+                items:
+                  type: string
+
+tags:
+  - name: Health
+    description: Health check endpoints
+  - name: Notion Pages
+    description: Operations on Notion pages
+  - name: Notion Databases
+    description: Operations on Notion databases
+  - name: Notion Blocks
+    description: Operations on Notion blocks

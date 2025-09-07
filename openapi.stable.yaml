@@ -1,0 +1,394 @@
+openapi: 3.0.3
+info:
+  title: Notion Writer Service
+  description: Stable Notion Writer REST service for ChatGPT Actions
+  version: 1.0.0
+  contact:
+    name: API Support
+servers:
+  - url: https://YOUR-APP.vercel.app
+    description: Production server
+
+paths:
+  /notion/query_database:
+    post:
+      operationId: queryDatabase
+      summary: Query a Notion database
+      description: Retrieves pages from a Notion database
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: 
+                - database_id
+              properties:
+                database_id:
+                  type: string
+                  description: The ID of the database to query
+                  example: "12345678-1234-1234-1234-123456789abc"
+                page_size:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  default: 100
+                  description: Number of results to return
+                filter:
+                  type: object
+                  description: Filter criteria for the query
+                  additionalProperties: true
+                sorts:
+                  type: array
+                  description: Sort criteria for the query
+                  items:
+                    type: object
+                    additionalProperties: true
+      responses:
+        '200':
+          description: Database queried successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    additionalProperties: true
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Bad request"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Unauthorized"
+                  message:
+                    type: string
+                    example: "Valid X-Api-Key header is required"
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Validation error"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Internal server error"
+
+  /notion/create_page:
+    post:
+      operationId: createPage
+      summary: Create a new page in Notion
+      description: Creates a new page in a Notion database or as a child of another page
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: 
+                - properties
+              properties:
+                database_id:
+                  type: string
+                  description: ID of the database to create the page in
+                  example: "12345678-1234-1234-1234-123456789abc"
+                parent_id:
+                  type: string
+                  description: ID of the parent page to create the page under
+                  example: "12345678-1234-1234-1234-123456789abc"
+                properties:
+                  type: object
+                  description: Properties of the page to create
+                  additionalProperties: true
+                  example:
+                    Name:
+                      title:
+                        - text:
+                            content: "New Page Title"
+                children:
+                  type: array
+                  description: Initial blocks to add to the page
+                  items:
+                    type: object
+                    additionalProperties: true
+              oneOf:
+                - required: [database_id]
+                - required: [parent_id]
+      responses:
+        '200':
+          description: Page created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    additionalProperties: true
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Bad request"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Unauthorized"
+                  message:
+                    type: string
+                    example: "Valid X-Api-Key header is required"
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Validation error"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Internal server error"
+
+  /notion/update_page:
+    patch:
+      operationId: updatePage
+      summary: Update an existing page in Notion
+      description: Updates properties of an existing Notion page
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: 
+                - page_id
+                - properties
+              properties:
+                page_id:
+                  type: string
+                  description: ID of the page to update
+                  example: "12345678-1234-1234-1234-123456789abc"
+                properties:
+                  type: object
+                  description: Properties to update on the page
+                  additionalProperties: true
+                  example:
+                    Name:
+                      title:
+                        - text:
+                            content: "Updated Page Title"
+      responses:
+        '200':
+          description: Page updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    additionalProperties: true
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Bad request"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Unauthorized"
+                  message:
+                    type: string
+                    example: "Valid X-Api-Key header is required"
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Validation error"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Internal server error"
+
+  /notion/append_blocks:
+    patch:
+      operationId: appendBlocks
+      summary: Append blocks to a Notion page
+      description: Adds new blocks (content) to an existing Notion page
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: 
+                - block_id
+                - children
+              properties:
+                block_id:
+                  type: string
+                  description: ID of the block (page) to append children to
+                  example: "12345678-1234-1234-1234-123456789abc"
+                children:
+                  type: array
+                  description: Blocks to append
+                  items:
+                    type: object
+                    additionalProperties: true
+                  example:
+                    - object: block
+                      type: paragraph
+                      paragraph:
+                        rich_text:
+                          - type: text
+                            text:
+                              content: "This is a new paragraph"
+      responses:
+        '200':
+          description: Blocks appended successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    additionalProperties: true
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Bad request"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Unauthorized"
+                  message:
+                    type: string
+                    example: "Valid X-Api-Key header is required"
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Validation error"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Internal server error"
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: API key for authentication
